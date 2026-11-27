@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Acoustic Signal Lab — Wave Superposition, Sampling & FFT Explorer</title>
+    <title>Acoustic Signal Lab — Wave Superposition, Sampling &amp; FFT Explorer</title>
     <meta
       name="description"
       content="Interactive visualization of wave superposition, PCM sampling, Nyquist aliasing, windowing, FFT spectrum analysis, decibel scaling, and spectrograms."
     />
-    <meta property="og:title" content="Acoustic Signal Lab — Wave Superposition, Sampling & FFT Explorer" />
+    <meta property="og:title" content="Acoustic Signal Lab — Wave Superposition, Sampling &amp; FFT Explorer" />
     <meta
       property="og:description"
       content="Interactive visualization of wave superposition, PCM sampling, Nyquist aliasing, windowing, FFT spectrum analysis, decibel scaling, and spectrograms."
@@ -21,9 +21,3047 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      :root {
+        --font-display: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border-hairline: #e2e8f0;
+        --border-strong: #cbd5e1;
+
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --text-faint: #94a3b8;
+
+        --blue-700: #1d4ed8;
+        --blue-800: #1e40af;
+        --blue-600: #2563eb;
+        --blue-50: #eff6ff;
+        --blue-200: #bfdbfe;
+
+        --teal-700: #0f766e;
+        --teal-600: #0d9488;
+        --teal-50: #f0fdfa;
+        --teal-200: #99f6e4;
+
+        --emerald-700: #047857;
+        --amber-700: #b45309;
+        --amber-600: #d97706;
+        --rose-700: #be123c;
+        --rose-800: #9f1239;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        background-color: var(--bg-canvas);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+      }
+
+      h1, h2, h3, h4 {
+        font-family: var(--font-display);
+        text-wrap: balance;
+        margin: 0;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button,
+      select,
+      input {
+        font-family: inherit;
+      }
+
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--blue-600);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Sticky 3-Zone Top Bar */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        border-bottom: 1px solid var(--border-hairline);
+        background-color: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(8px);
+      }
+
+      .header-inner {
+        max-width: 1360px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 0.875rem 1.5rem;
+      }
+
+      .brand-link {
+        font-family: var(--font-display);
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .main-nav {
+        display: none;
+        align-items: center;
+        gap: 1.75rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .main-nav a {
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .main-nav a:hover {
+        color: var(--text-primary);
+      }
+
+      @media (min-width: 768px) {
+        .main-nav {
+          display: flex;
+        }
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        border: 1px solid transparent;
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.9rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.25;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+
+      .btn-audio {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        background-color: var(--blue-700);
+        color: #ffffff;
+      }
+
+      .btn-audio:hover {
+        background-color: var(--blue-800);
+      }
+
+      .btn-audio.active {
+        background-color: var(--text-primary);
+      }
+
+      .btn-audio.active:hover {
+        background-color: #1e293b;
+      }
+
+      .btn-audio svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .btn-primary {
+        background-color: var(--blue-700);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background-color: var(--blue-800);
+      }
+
+      .btn-dark {
+        background-color: var(--text-primary);
+        color: #ffffff;
+      }
+
+      .btn-dark:hover {
+        background-color: #1e293b;
+      }
+
+      .btn-subtle {
+        background-color: var(--bg-subtle);
+        color: #334155;
+      }
+
+      .btn-subtle:hover {
+        background-color: #e2e8f0;
+        color: var(--text-primary);
+      }
+
+      .btn-outline {
+        background-color: var(--bg-surface);
+        border-color: var(--border-hairline);
+        color: #334155;
+      }
+
+      .btn-outline:hover {
+        background-color: var(--bg-canvas);
+      }
+
+      .btn-danger {
+        background-color: var(--rose-700);
+        color: #ffffff;
+      }
+
+      .btn-danger:hover {
+        background-color: var(--rose-800);
+      }
+
+      /* Main Layout */
+      .page-main {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 1.5rem 1.5rem 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 2.5rem;
+      }
+
+      .hero {
+        max-width: 48rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+
+      .hero h1 {
+        font-size: clamp(1.85rem, 3.2vw, 2.35rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        color: var(--text-primary);
+      }
+
+      .hero p {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: var(--text-secondary);
+      }
+
+      /* Cards */
+      .card {
+        border-radius: 0.75rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        padding: 1.25rem;
+      }
+
+      @media (min-width: 640px) {
+        .card-deck {
+          padding: 1.5rem;
+        }
+      }
+
+      /* Control Deck */
+      .deck-top {
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+        border-bottom: 1px solid var(--border-hairline);
+        padding-bottom: 1.25rem;
+      }
+
+      @media (min-width: 1024px) {
+        .deck-top {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+        }
+      }
+
+      .preset-group,
+      .transport-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .checkbox-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #334155;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .checkbox-pill input {
+        width: 14px;
+        height: 14px;
+        accent-color: var(--blue-700);
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .time-readout {
+        margin-left: auto;
+        padding-left: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .sliders-grid {
+        margin-top: 1.25rem;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      @media (min-width: 768px) {
+        .sliders-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .sliders-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
+
+      .slider-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .slider-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .slider-header label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #334155;
+      }
+
+      .slider-val {
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .slider-unit {
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .slider-ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-faint);
+      }
+
+      /* Custom Precision Range Slider */
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        background: transparent;
+        cursor: pointer;
+        margin: 0;
+        height: 20px;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 9999px;
+        background: #e2e8f0;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        margin-top: -5px;
+        border-radius: 9999px;
+        background: #1d4ed8;
+        border: 2px solid #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      input[type="range"]:hover::-webkit-slider-thumb {
+        transform: scale(1.12);
+      }
+
+      input[type="range"]::-moz-range-track {
+        height: 6px;
+        border-radius: 9999px;
+        background: #e2e8f0;
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 9999px;
+        background: #1d4ed8;
+        border: 2px solid #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      }
+
+      .select-input {
+        height: 36px;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        padding: 0 0.75rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        cursor: pointer;
+      }
+
+      .select-sm {
+        height: 30px;
+        border-radius: 0.375rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        padding: 0 0.55rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: #1e293b;
+        cursor: pointer;
+      }
+
+      /* Section Structure */
+      .stage-section {
+        scroll-margin-top: 5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+
+      .stage-header {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      @media (min-width: 768px) {
+        .stage-header {
+          flex-direction: row;
+          align-items: flex-end;
+          justify-content: space-between;
+        }
+      }
+
+      .stage-kicker {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--blue-700);
+      }
+
+      .stage-title {
+        margin-top: 0.25rem;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+      }
+
+      .stage-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      /* 12-Col Responsive Grids */
+      .grid-12 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        align-items: stretch;
+      }
+
+      @media (min-width: 1024px) {
+        .grid-12 {
+          grid-template-columns: repeat(12, minmax(0, 1fr));
+        }
+        .col-lg-8 {
+          grid-column: span 8 / span 8;
+        }
+        .col-lg-4 {
+          grid-column: span 4 / span 4;
+        }
+        .col-lg-5 {
+          grid-column: span 5 / span 5;
+        }
+        .col-lg-7 {
+          grid-column: span 7 / span 7;
+        }
+      }
+
+      .card-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      /* Toolbars & Toggles inside Cards */
+      .card-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.875rem;
+      }
+
+      .toggle-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .layer-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        padding: 0.3rem 0.625rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms, border-color 150ms, color 150ms;
+      }
+
+      .layer-btn.on-blue {
+        border-color: var(--blue-200);
+        background-color: var(--blue-50);
+        color: var(--blue-800);
+      }
+
+      .layer-btn.on-teal {
+        border-color: var(--teal-200);
+        background-color: var(--teal-50);
+        color: #115e59;
+      }
+
+      .layer-btn.on-slate {
+        border-color: var(--border-strong);
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      .swatch {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+
+      .segmented {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        border-radius: 0.5rem;
+        background-color: var(--bg-subtle);
+        padding: 0.25rem;
+      }
+
+      .seg-btn {
+        border: none;
+        border-radius: 0.375rem;
+        background: transparent;
+        padding: 0.3rem 0.65rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms, color 150ms, box-shadow 150ms;
+      }
+
+      .seg-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .seg-btn.active {
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      }
+
+      /* Canvas Frame */
+      .canvas-wrap {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+      }
+
+      .canvas-wrap canvas {
+        display: block;
+        width: 100%;
+      }
+
+      .cursor-crosshair {
+        cursor: crosshair;
+      }
+
+      .caption {
+        margin-top: 0.75rem;
+        font-size: 0.75rem;
+        line-height: 1.6;
+        color: var(--text-secondary);
+      }
+
+      /* Inspector & Rate Cards */
+      .card-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border-bottom: 1px solid var(--bg-subtle);
+        padding-bottom: 0.75rem;
+        margin-bottom: 1rem;
+      }
+
+      .card-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .card-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .pcm-box {
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        padding: 1rem;
+      }
+
+      .pcm-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .pcm-value-row {
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      .pcm-value {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .kv-list {
+        margin-top: 1rem;
+        font-size: 0.75rem;
+      }
+
+      .kv-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.45rem 0;
+        border-bottom: 1px solid var(--bg-subtle);
+      }
+
+      .kv-row:last-child {
+        border-bottom: none;
+      }
+
+      .callout-box {
+        margin-top: 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        padding: 0.875rem;
+        font-size: 0.75rem;
+        line-height: 1.6;
+        color: #334155;
+      }
+
+      .rate-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+      }
+
+      .rate-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        padding: 0.625rem 0.875rem;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 150ms, border-color 150ms;
+      }
+
+      .rate-btn:hover {
+        background-color: var(--bg-canvas);
+      }
+
+      .rate-btn.active {
+        border-color: var(--blue-600);
+        background-color: rgba(239, 246, 255, 0.75);
+      }
+
+      .rate-name {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .rate-ctx {
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .rate-cap {
+        margin-top: 0.125rem;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .rate-status {
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .card-footer-row {
+        margin-top: 1rem;
+        border-top: 1px solid var(--bg-subtle);
+        padding-top: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .stats-3 {
+        margin-top: 1rem;
+        border-top: 1px solid var(--bg-subtle);
+        padding-top: 0.75rem;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        font-size: 0.75rem;
+      }
+
+      @media (min-width: 640px) {
+        .stats-3 {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .stat-tile {
+        border-radius: 0.5rem;
+        background-color: var(--bg-canvas);
+        padding: 0.55rem 0.75rem;
+      }
+
+      .legend-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .legend-bar {
+        display: inline-block;
+        height: 10px;
+        width: 96px;
+        border-radius: 2px;
+        background: linear-gradient(
+          90deg,
+          rgb(15, 23, 42) 0%,
+          rgb(33, 71, 162) 35%,
+          rgb(13, 166, 148) 70%,
+          rgb(245, 158, 11) 100%
+        );
+      }
+
+      .text-blue { color: var(--blue-700); }
+      .text-teal { color: var(--teal-700); }
+      .text-emerald { color: var(--emerald-700); }
+      .text-amber { color: var(--amber-700); }
+      .text-slate-900 { color: var(--text-primary); }
+      .text-slate-600 { color: var(--text-secondary); }
+      .text-slate-500 { color: var(--text-muted); }
+      .font-semibold { font-weight: 600; }
+      .font-bold { font-weight: 700; }
+      .hidden { display: none !important; }
+
+      .site-footer {
+        margin-top: 3.5rem;
+        border-top: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+      }
+
+      .footer-inner {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      @media (min-width: 640px) {
+        .footer-inner {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+        }
+      }
+
+      .footer-inner a {
+        font-weight: 500;
+        color: #334155;
+      }
+
+      .footer-inner a:hover {
+        color: var(--text-primary);
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <div id="top">
+      <!-- Sticky 3-Zone Header -->
+      <header class="site-header">
+        <div class="header-inner">
+          <a href="#top" class="brand-link">Acoustic Signal Lab</a>
+
+          <nav aria-label="Primary sections" class="main-nav">
+            <a href="#superposition">Superposition</a>
+            <a href="#sampling">Sampling</a>
+            <a href="#fft-pipeline">Window &amp; FFT</a>
+            <a href="#spectrogram">Spectrogram</a>
+          </nav>
+
+          <div>
+            <button type="button" id="btn-audio-toggle" class="btn btn-audio" aria-pressed="false">
+              <svg id="icon-audio-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="22" y1="9" x2="16" y2="15"></line>
+                <line x1="16" y1="9" x2="22" y2="15"></line>
+              </svg>
+              <span id="label-audio-toggle">Listen Live</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-main">
+        <!-- Hero Intro -->
+        <section class="hero">
+          <div class="hero-meta">
+            <span>Acoustic Signal Processing</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Wave Superposition</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>PCM &amp; Nyquist Sampling</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Windowed FFT &amp; Spectrograms</span>
+          </div>
+          <h1>How One Stream of Numbers Captures Bass, Treble &amp; Music Visualizers</h1>
+          <p>
+            Explore how slow bass waves and rapid treble ripples add into one microphone stream—and how sliding time slices, Hann windowing, FFTs, and decibel scaling build live audio graphs.
+          </p>
+        </section>
+
+        <!-- Control Deck -->
+        <section aria-label="Signal generator controls" class="card card-deck">
+          <div class="deck-top">
+            <div class="preset-group" role="group" aria-label="Signal presets" id="preset-buttons"></div>
+
+            <div class="transport-group">
+              <button type="button" id="btn-play-toggle" class="btn btn-primary">
+                <svg id="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16"></rect>
+                  <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+                <svg id="icon-play" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span id="label-play-toggle">Pause Time</span>
+              </button>
+
+              <button type="button" id="btn-step" class="btn btn-outline">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="6" y1="4" x2="6" y2="20"></line>
+                  <polygon points="10 4 20 12 10 20 10 4"></polygon>
+                </svg>
+                <span>Step +10 ms</span>
+              </button>
+
+              <button type="button" id="btn-reset" class="btn btn-outline">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset</span>
+              </button>
+
+              <label class="checkbox-pill">
+                <input type="checkbox" id="chk-plucks" checked />
+                <span>Musical Plucks</span>
+              </label>
+
+              <div class="time-readout mono" id="time-readout">t = 0.0 ms</div>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <!-- Bass Frequency -->
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="bass-freq">Bass Frequency</label>
+                <span class="slider-val mono text-blue"><span id="val-bass-freq">110</span> <span class="slider-unit">Hz</span></span>
+              </div>
+              <input id="bass-freq" type="range" min="50" max="400" step="5" value="110" />
+              <div class="slider-ticks mono">
+                <span>50 Hz</span>
+                <span>Low slow wave</span>
+                <span>400 Hz</span>
+              </div>
+            </div>
+
+            <!-- Bass Amplitude -->
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="bass-amp">Bass Amplitude</label>
+                <span class="slider-val mono text-blue"><span id="val-bass-amp">0.78</span> <span class="slider-unit">rel</span></span>
+              </div>
+              <input id="bass-amp" type="range" min="0" max="0.95" step="0.01" value="0.78" />
+              <div class="slider-ticks mono">
+                <span>0.00</span>
+                <span>High raw energy</span>
+                <span>0.95</span>
+              </div>
+            </div>
+
+            <!-- Treble Frequency -->
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="treble-freq">Treble Frequency</label>
+                <span class="slider-val mono text-teal" id="wrap-treble-freq"><span id="val-treble-freq">4,200</span> <span class="slider-unit">Hz</span></span>
+              </div>
+              <input id="treble-freq" type="range" min="600" max="12000" step="100" value="4200" />
+              <div class="slider-ticks mono">
+                <span>600 Hz</span>
+                <span id="tick-treble-status">Rapid zig-zag</span>
+                <span>12 kHz</span>
+              </div>
+            </div>
+
+            <!-- Treble Amplitude -->
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="treble-amp">Treble Amplitude</label>
+                <span class="slider-val mono text-teal"><span id="val-treble-amp">0.16</span> <span class="slider-unit">rel</span></span>
+              </div>
+              <input id="treble-amp" type="range" min="0" max="0.55" step="0.01" value="0.16" />
+              <div class="slider-ticks mono">
+                <span>0.00</span>
+                <span>Subtle ripple</span>
+                <span>0.55</span>
+              </div>
+            </div>
+
+            <!-- Sample Rate -->
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="sample-rate-select">ADC Sample Rate</label>
+                <span class="mono text-slate-500" style="font-size: 0.75rem" id="nyquist-cap-label">Cap: 8 kHz</span>
+              </div>
+              <select id="sample-rate-select" class="select-input">
+                <option value="4000">4 kHz — Lo-Fi / Extreme Aliasing</option>
+                <option value="8000">8 kHz — Telephone Speech</option>
+                <option value="16000" selected>16 kHz — Wideband Speech</option>
+                <option value="44100">44.1 kHz — CD Music Standard</option>
+                <option value="48000">48 kHz — Studio Video Audio</option>
+              </select>
+              <div class="mono" style="font-size: 11px" id="deck-nyquist-status">
+                <span class="text-emerald">● Clean capture (&le; 8,000 Hz)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 01: Superposition & Single Sample Inspector -->
+        <section id="superposition" class="stage-section">
+          <div class="stage-header">
+            <div>
+              <p class="stage-kicker">01. Wave Superposition &amp; One Sample Stream</p>
+              <h2 class="stage-title">One Microphone Stream Holds Both Bass and Treble</h2>
+            </div>
+            <div class="stage-meta">
+              <span>Physical sum: <span class="mono text-slate-900">p(t) = p_bass(t) + p_treble(t)</span></span>
+              <span aria-hidden="true">&middot;</span>
+              <span>Click chart to inspect any sample</span>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <div class="card card-col col-lg-8">
+              <div>
+                <div class="card-toolbar">
+                  <div class="toggle-row">
+                    <button type="button" id="toggle-bass" class="layer-btn on-blue" aria-pressed="true">
+                      <span class="swatch" style="background: #2563eb" aria-hidden="true"></span>
+                      <span id="lbl-toggle-bass">Bass (110 Hz)</span>
+                    </button>
+                    <button type="button" id="toggle-treble" class="layer-btn on-teal" aria-pressed="true">
+                      <span class="swatch" style="background: #0d9488" aria-hidden="true"></span>
+                      <span id="lbl-toggle-treble">Treble (4,200 Hz)</span>
+                    </button>
+                    <button type="button" id="toggle-combined" class="layer-btn on-slate" aria-pressed="true">
+                      <span class="swatch" style="background: #0f172a" aria-hidden="true"></span>
+                      <span>Combined Stream</span>
+                    </button>
+                    <button type="button" id="toggle-dots" class="layer-btn on-blue" aria-pressed="true">
+                      <span>PCM Samples</span>
+                    </button>
+                  </div>
+
+                  <div class="toggle-row">
+                    <label for="scope-zoom" class="card-sub font-semibold" style="color: #475569">Time Span</label>
+                    <select id="scope-zoom" class="select-sm">
+                      <option value="4">4 ms (Zoomed)</option>
+                      <option value="10">10 ms</option>
+                      <option value="16" selected>16 ms</option>
+                      <option value="25">25 ms</option>
+                    </select>
+
+                    <button type="button" id="btn-isolate" class="btn btn-outline" aria-pressed="false">
+                      <svg id="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                        <line x1="2" y1="2" x2="22" y2="22"></line>
+                      </svg>
+                      <svg id="icon-eye" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      <span id="lbl-isolate">Isolate 1 Dot</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="canvas-wrap" id="superposition-wrap">
+                  <canvas
+                    id="superposition-canvas"
+                    data-testid="superposition-canvas"
+                    class="cursor-crosshair"
+                    style="height: 340px"
+                  ></canvas>
+                </div>
+              </div>
+
+              <p class="caption">
+                Notice how the tiny, rapid treble zig-zags ride directly on top of the slow, sweeping bass wave. A microphone diaphragm outputs only one combined pressure stream—not two separate tracks.
+              </p>
+            </div>
+
+            <!-- Single Sample Inspector -->
+            <div class="card card-col col-lg-4">
+              <div>
+                <div class="card-head">
+                  <h3 class="card-title">Single Sample Inspector</h3>
+                  <span class="mono card-sub" id="inspector-dt">1 / 16,000 s</span>
+                </div>
+
+                <div class="pcm-box">
+                  <div class="pcm-label" id="inspector-sample-idx">16-Bit PCM Output (Sample #0)</div>
+                  <div class="pcm-value-row">
+                    <span class="pcm-value mono" data-testid="pcm-readout" id="inspector-pcm">+0</span>
+                    <span class="mono card-sub">/ &plusmn;32,767</span>
+                  </div>
+                  <div class="mono card-sub" style="margin-top: 0.5rem; color: #475569" id="inspector-time-norm">
+                    Time: 0.000 ms &middot; Norm: +0.0000
+                  </div>
+                </div>
+
+                <div class="kv-list">
+                  <div class="kv-row">
+                    <span class="text-slate-600">Bass Contribution</span>
+                    <span class="mono font-semibold text-blue" id="inspector-bass">+0.0000</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="text-slate-600">Treble Contribution</span>
+                    <span class="mono font-semibold text-teal" id="inspector-treble">+0.0000</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="font-semibold text-slate-900">Net Microphone Value</span>
+                    <span class="mono font-bold text-slate-900" id="inspector-net">+0.0000</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="callout-box">
+                <p class="font-semibold text-slate-900" id="inspector-callout-title">Why One Dot Cannot Show Hz</p>
+                <p style="margin-top: 0.35rem; color: #475569">
+                  From the single number <span class="mono font-semibold text-slate-900" id="inspector-callout-num">0</span> alone, infinitely many combinations of bass and treble waves pass through this exact coordinate. Frequency requires watching how fast values change across a short time slice.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 02: Sample Rate & Nyquist Aliasing -->
+        <section id="sampling" class="stage-section">
+          <div class="stage-header">
+            <div>
+              <p class="stage-kicker">02. Sample Rate &amp; Nyquist Ceiling</p>
+              <h2 class="stage-title">Why Sample Rate Determines the High-Frequency Ceiling</h2>
+            </div>
+            <div class="stage-meta mono">
+              <span data-testid="aliasing-status" id="aliasing-status" class="font-semibold text-emerald">
+                ● CLEAN CAPTURE: 3.8 samples / cycle
+              </span>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <div class="card card-col col-lg-8">
+              <div>
+                <div class="card-toolbar">
+                  <div class="legend-row">
+                    <span class="legend-item">
+                      <span style="display:inline-block;width:16px;height:2px;background:#0d9488" aria-hidden="true"></span>
+                      <span id="legend-true-treble">True Acoustic Treble (4,200 Hz)</span>
+                    </span>
+                    <span class="legend-item">
+                      <span style="display:inline-block;width:10px;height:10px;border-radius:9999px;background:#0f172a" aria-hidden="true"></span>
+                      <span id="legend-adc-rate">ADC Snapshots (16 kHz)</span>
+                    </span>
+                    <span class="legend-item font-semibold text-amber hidden" id="legend-aliased-wrap">
+                      <span style="display:inline-block;width:16px;border-top:2px dashed #d97706" aria-hidden="true"></span>
+                      <span id="legend-aliased-text">False Aliased Wave</span>
+                    </span>
+                  </div>
+                  <span class="mono card-sub">2.5 ms zoomed window</span>
+                </div>
+
+                <div class="canvas-wrap" id="aliasing-wrap">
+                  <canvas id="aliasing-canvas" data-testid="aliasing-canvas" style="height: 250px"></canvas>
+                </div>
+              </div>
+
+              <p class="caption">
+                To capture a rapid treble oscillation without distortion, the Analog-to-Digital Converter must take more than 2 snapshots per cycle (the Nyquist limit, <span class="mono text-slate-900">fs / 2</span>). Try switching between <span class="mono font-semibold">8 kHz</span> and <span class="mono font-semibold">44.1 kHz</span>.
+              </p>
+            </div>
+
+            <div class="card card-col col-lg-4">
+              <div>
+                <h3 class="card-title">Compare Real-World Sample Rates</h3>
+                <p class="card-sub" style="margin-top: 0.4rem; line-height: 1.5; color: #475569">
+                  Click any rate to test whether it captures your current <span class="mono font-semibold text-slate-900" id="rate-list-treble-hz">4,200 Hz</span> treble wave cleanly:
+                </p>
+                <div class="rate-list" id="rate-compare-list"></div>
+              </div>
+
+              <div class="card-footer-row mono">
+                <span id="nyquist-footer-limit">Nyquist Limit: 8,000 Hz</span>
+                <span id="nyquist-footer-dt">dt: 0.063 ms</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 03: Windowing, FFT & Decibels -->
+        <section id="fft-pipeline" class="stage-section">
+          <div class="stage-header">
+            <div>
+              <p class="stage-kicker">03. How the Audio Graph Works (Steps 1–3)</p>
+              <h2 class="stage-title">Windowing a Short Slice, FFT Unmixing &amp; Decibel Scaling</h2>
+            </div>
+            <div class="stage-meta mono">
+              <span id="fft-slice-summary">Slice: 512 samples (32.0 ms)</span>
+              <span aria-hidden="true">&middot;</span>
+              <span id="fft-bins-summary">Output: 256 FFT bins (31.3 Hz/bin)</span>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <!-- Step 1: Windowing -->
+            <div class="card card-col col-lg-5">
+              <div>
+                <div class="card-toolbar">
+                  <div>
+                    <h3 class="card-title">Step 1. Grab a Short Slice &amp; Taper Edges</h3>
+                    <p class="card-sub">Window function prevents sharp cutoff spikes</p>
+                  </div>
+                  <div class="segmented" role="group" aria-label="Window function">
+                    <button type="button" id="btn-win-hann" class="seg-btn active" aria-pressed="true">Hann Taper</button>
+                    <button type="button" id="btn-win-rect" class="seg-btn" aria-pressed="false">Sharp Cutoff</button>
+                  </div>
+                </div>
+
+                <div class="canvas-wrap" id="window-wrap">
+                  <canvas id="window-canvas" data-testid="window-canvas" style="height: 250px"></canvas>
+                </div>
+              </div>
+
+              <div class="card-footer-row">
+                <div class="toggle-row">
+                  <label for="fft-size-select" class="font-semibold" style="color: #334155">Slice Length</label>
+                  <select id="fft-size-select" class="select-sm">
+                    <option value="256">256 samples (16.0 ms)</option>
+                    <option value="512" selected>512 samples (32.0 ms)</option>
+                    <option value="1024">1024 samples (64.0 ms)</option>
+                  </select>
+                </div>
+                <span class="card-sub" id="window-note">Bell curve zeroes both ends</span>
+              </div>
+            </div>
+
+            <!-- Step 2 & 3: FFT + dB -->
+            <div class="card card-col col-lg-7">
+              <div>
+                <div class="card-toolbar">
+                  <div>
+                    <h3 class="card-title">Step 2 &amp; 3. Split Frequencies (FFT) &amp; Scale to Decibels</h3>
+                    <p class="card-sub">Low Hz (bass) on the left to high Hz (treble) on the right</p>
+                  </div>
+                  <div class="segmented" role="group" aria-label="Amplitude scale">
+                    <button type="button" id="btn-scale-db" class="seg-btn active" aria-pressed="true">Decibels (dB Log)</button>
+                    <button type="button" id="btn-scale-lin" class="seg-btn" aria-pressed="false">Linear Magnitude</button>
+                  </div>
+                </div>
+
+                <div class="canvas-wrap" id="spectrum-wrap">
+                  <canvas
+                    id="spectrum-canvas"
+                    data-testid="spectrum-canvas"
+                    class="cursor-crosshair"
+                    style="height: 250px"
+                  ></canvas>
+                </div>
+              </div>
+
+              <div class="stats-3">
+                <div class="stat-tile">
+                  <div class="card-sub">Bass Peak Energy</div>
+                  <div class="mono font-semibold text-blue" style="margin-top: 2px" id="stat-bass-peak">-8.0 dB</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="card-sub">Treble Peak Energy</div>
+                  <div class="mono font-semibold text-teal" style="margin-top: 2px" id="stat-treble-peak">-26.0 dB</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="card-sub">Why Log Scale Matters</div>
+                  <div class="font-semibold text-slate-900" style="margin-top: 2px" id="stat-scale-note">
+                    Treble boosted for human hearing
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 04: Live Equalizer Bars & Spectrogram -->
+        <section id="spectrogram" class="stage-section">
+          <div class="stage-header">
+            <div>
+              <p class="stage-kicker">04. Animating Over Time (Step 4)</p>
+              <h2 class="stage-title">From Live Equalizer Bars to a Scrolling Spectrogram</h2>
+            </div>
+
+            <div class="toggle-row">
+              <button type="button" id="btn-spec-play" class="btn btn-primary">
+                <svg id="icon-spec-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16"></rect>
+                  <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+                <svg id="icon-spec-play" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span id="lbl-spec-play">Pause Window</span>
+              </button>
+
+              <button type="button" id="btn-burst" class="btn btn-outline">
+                <svg style="color: #d97706" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+                </svg>
+                <span>Trigger Cymbal Transient</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <!-- Live Bouncing Equalizer -->
+            <div class="card card-col col-lg-5">
+              <div>
+                <div class="card-toolbar">
+                  <h3 class="card-title">Single Window: Live Bouncing Bars (Hz vs dB)</h3>
+                  <span class="mono card-sub">1 slice</span>
+                </div>
+                <div class="canvas-wrap" id="eq-wrap">
+                  <canvas id="live-eq-canvas" data-testid="live-eq-canvas" style="height: 250px"></canvas>
+                </div>
+              </div>
+              <p class="caption">
+                Displaying one analysis window at a time gives you the familiar bouncing equalizer bars—bass energy on the left, treble shimmer on the right.
+              </p>
+            </div>
+
+            <!-- Scrolling Spectrogram -->
+            <div class="card card-col col-lg-7">
+              <div>
+                <div class="card-toolbar">
+                  <h3 class="card-title">Stacked Slices Over Time: Spectrogram</h3>
+                  <div class="toggle-row mono" style="font-size: 11px; color: #64748b">
+                    <span>-80 dB</span>
+                    <span class="legend-bar" aria-hidden="true"></span>
+                    <span>0 dB</span>
+                  </div>
+                </div>
+                <div class="canvas-wrap" id="spectrogram-wrap">
+                  <canvas id="spectrogram-canvas" data-testid="spectrogram-canvas" style="height: 250px"></canvas>
+                </div>
+              </div>
+              <p class="caption">
+                Stacking those vertical frequency slices side by side as the window slides forward turns a fleeting bar graph into a continuous time-frequency spectrogram.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div>
+            Acoustic Signal Lab — Real-time Radix-2 FFT &amp; Web Audio synthesis running directly in your browser.
+          </div>
+          <div>
+            <a href="#top">Back to top</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* =====================================================================
+           1. PURE DSP: SIGNALS, SUPERPOSITION, PCM16, NYQUIST ALIASING, FFT
+           ===================================================================== */
+
+        const SIGNAL_PRESETS = [
+          {
+            id: 'bass-cymbal',
+            label: 'Bass Guitar + Cymbal',
+            params: {
+              bassFreqHz: 110,
+              bassAmp: 0.78,
+              trebleFreqHz: 4200,
+              trebleAmp: 0.16,
+              sampleRateHz: 16000,
+              dynamicEnvelope: true,
+            },
+          },
+          {
+            id: 'speech-sibilant',
+            label: 'Voice + Sibilance',
+            params: {
+              bassFreqHz: 180,
+              bassAmp: 0.68,
+              trebleFreqHz: 5400,
+              trebleAmp: 0.14,
+              sampleRateHz: 16000,
+              dynamicEnvelope: true,
+            },
+          },
+          {
+            id: 'aliasing-demo',
+            label: 'Aliasing Trap',
+            params: {
+              bassFreqHz: 120,
+              bassAmp: 0.65,
+              trebleFreqHz: 6200,
+              trebleAmp: 0.34,
+              sampleRateHz: 8000,
+              dynamicEnvelope: false,
+            },
+          },
+          {
+            id: 'music-hi-fi',
+            label: 'Hi-Fi Music Mix',
+            params: {
+              bassFreqHz: 82,
+              bassAmp: 0.82,
+              trebleFreqHz: 11500,
+              trebleAmp: 0.12,
+              sampleRateHz: 44100,
+              dynamicEnvelope: true,
+            },
+          },
+        ];
+
+        const SAMPLE_RATE_OPTIONS = [
+          { value: 4000, label: '4 kHz', context: 'Lo-Fi / Extreme Aliasing' },
+          { value: 8000, label: '8 kHz', context: 'Telephone Speech' },
+          { value: 16000, label: '16 kHz', context: 'Wideband Speech' },
+          { value: 44100, label: '44.1 kHz', context: 'CD Music Standard' },
+          { value: 48000, label: '48 kHz', context: 'Studio Video Audio' },
+        ];
+
+        const CYMBAL_PARTIALS_HZ = [2850, 3920, 5140, 6480, 7890];
+
+        function computeNyquistFrequency(sampleRateHz) {
+          return sampleRateHz / 2;
+        }
+
+        function isAliasing(freqHz, sampleRateHz) {
+          return freqHz > computeNyquistFrequency(sampleRateHz);
+        }
+
+        function computeAliasedFrequency(freqHz, sampleRateHz) {
+          const nyquist = computeNyquistFrequency(sampleRateHz);
+          if (freqHz <= nyquist) {
+            return { apparentHz: freqHz, phaseInverted: false, isAliased: false };
+          }
+          const mod = ((freqHz % sampleRateHz) + sampleRateHz) % sampleRateHz;
+          if (mod > nyquist) {
+            return { apparentHz: sampleRateHz - mod, phaseInverted: true, isAliased: true };
+          }
+          return { apparentHz: mod, phaseInverted: false, isAliased: true };
+        }
+
+        function evaluateEnvelopes(tSec, dynamicEnvelope) {
+          if (!dynamicEnvelope) {
+            return { bassEnv: 1, trebleEnv: 1 };
+          }
+          const bassCycle = ((tSec % 0.8) + 0.8) % 0.8;
+          const bassEnv = 0.45 + 0.55 * Math.exp(-bassCycle * 4.5);
+          const trebleCycle = (((tSec + 0.4) % 0.8) + 0.8) % 0.8;
+          const trebleEnv = 0.3 + 0.7 * Math.exp(-trebleCycle * 7.5);
+          return { bassEnv, trebleEnv };
+        }
+
+        function toPcm16(normalizedValue) {
+          const clamped = Math.max(-1, Math.min(1, normalizedValue));
+          return clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+        }
+
+        function evaluateInstantSample(tSec, params, burstLevel) {
+          const { bassEnv, trebleEnv } = evaluateEnvelopes(tSec, Boolean(params.dynamicEnvelope));
+          const bass = params.bassAmp * bassEnv * Math.sin(2 * Math.PI * params.bassFreqHz * tSec);
+          const treble = params.trebleAmp * trebleEnv * Math.sin(2 * Math.PI * params.trebleFreqHz * tSec);
+
+          let transient = 0;
+          if (burstLevel > 0.001) {
+            const partialGain = (burstLevel * 0.36) / CYMBAL_PARTIALS_HZ.length;
+            for (let k = 0; k < CYMBAL_PARTIALS_HZ.length; k++) {
+              transient += partialGain * Math.sin(2 * Math.PI * CYMBAL_PARTIALS_HZ[k] * tSec);
+            }
+          }
+
+          const combined = bass + treble + transient;
+          return { tSec, bass, treble, transient, combined, pcm16: toPcm16(combined) };
+        }
+
+        function generateSampleStream(startTimeSec, sampleCount, params, burstLevel) {
+          const dt = 1 / params.sampleRateHz;
+          const out = new Float64Array(sampleCount);
+          for (let i = 0; i < sampleCount; i++) {
+            out[i] = evaluateInstantSample(startTimeSec + i * dt, params, burstLevel).combined;
+          }
+          return out;
+        }
+
+        function createWindow(size, type) {
+          const win = new Float64Array(size);
+          if (type === 'rectangular' || size <= 1) {
+            win.fill(1);
+            return win;
+          }
+          for (let n = 0; n < size; n++) {
+            win[n] = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (size - 1)));
+          }
+          return win;
+        }
+
+        function applyWindow(samples, win) {
+          const n = Math.min(samples.length, win.length);
+          const out = new Float64Array(n);
+          for (let i = 0; i < n; i++) out[i] = samples[i] * win[i];
+          return out;
+        }
+
+        function fftInPlace(real, imag) {
+          const n = real.length;
+          let j = 0;
+          for (let i = 1; i < n; i++) {
+            let bit = n >> 1;
+            while (j & bit) {
+              j ^= bit;
+              bit >>= 1;
+            }
+            j ^= bit;
+            if (i < j) {
+              const tr = real[i]; real[i] = real[j]; real[j] = tr;
+              const ti = imag[i]; imag[i] = imag[j]; imag[j] = ti;
+            }
+          }
+          for (let len = 2; len <= n; len <<= 1) {
+            const halfLen = len >> 1;
+            const angleStep = (-2 * Math.PI) / len;
+            const wStepReal = Math.cos(angleStep);
+            const wStepImag = Math.sin(angleStep);
+            for (let i = 0; i < n; i += len) {
+              let wReal = 1;
+              let wImag = 0;
+              for (let k = 0; k < halfLen; k++) {
+                const evenIdx = i + k;
+                const oddIdx = evenIdx + halfLen;
+                const oddReal = real[oddIdx] * wReal - imag[oddIdx] * wImag;
+                const oddImag = real[oddIdx] * wImag + imag[oddIdx] * wReal;
+                real[oddIdx] = real[evenIdx] - oddReal;
+                imag[oddIdx] = imag[evenIdx] - oddImag;
+                real[evenIdx] += oddReal;
+                imag[evenIdx] += oddImag;
+                const nextWReal = wReal * wStepReal - wImag * wStepImag;
+                wImag = wReal * wStepImag + wImag * wStepReal;
+                wReal = nextWReal;
+              }
+            }
+          }
+        }
+
+        function magnitudeToDb(magnitude, floorDb) {
+          const minMag = Math.pow(10, floorDb / 20);
+          if (magnitude <= minMag) return floorDb;
+          return Math.max(floorDb, Math.min(0, 20 * Math.log10(magnitude)));
+        }
+
+        function computeSpectrum(samples, sampleRateHz, windowType, floorDb) {
+          const fftSize = samples.length;
+          const win = createWindow(fftSize, windowType);
+          const windowed = applyWindow(samples, win);
+
+          let winSum = 0;
+          for (let i = 0; i < fftSize; i++) winSum += win[i];
+          const coherentGain = winSum / fftSize || 1;
+
+          const real = new Float64Array(fftSize);
+          const imag = new Float64Array(fftSize);
+          real.set(windowed);
+          fftInPlace(real, imag);
+
+          const binCount = fftSize >> 1;
+          const binWidthHz = sampleRateHz / fftSize;
+          const frequenciesHz = new Float64Array(binCount);
+          const linearMagnitudes = new Float64Array(binCount);
+          const dbMagnitudes = new Float64Array(binCount);
+
+          for (let k = 0; k < binCount; k++) {
+            frequenciesHz[k] = k * binWidthHz;
+            const rawMag = Math.hypot(real[k], imag[k]);
+            const scale = k === 0 ? 1 : 2;
+            const normMag = (scale * rawMag) / (fftSize * coherentGain);
+            linearMagnitudes[k] = normMag;
+            dbMagnitudes[k] = magnitudeToDb(normMag, floorDb);
+          }
+
+          return {
+            fftSize,
+            binCount,
+            sampleRateHz,
+            binWidthHz,
+            frequenciesHz,
+            linearMagnitudes,
+            dbMagnitudes,
+            win,
+            windowed,
+          };
+        }
+
+        /* =====================================================================
+           2. WEB AUDIO ENGINE (1:1 SYNCHRONIZED WITH VISUAL GRAPHS)
+           ===================================================================== */
+
+        class AcousticAudioEngine {
+          constructor() {
+            this.ctx = null;
+            this.masterGain = null;
+            this.bassOsc = null;
+            this.trebleOsc = null;
+            this.bassGain = null;
+            this.trebleGain = null;
+            this.cymbalOscs = [];
+            this.cymbalGains = [];
+            this.isPlaying = false;
+          }
+
+          start(params, timeSec, burstLevel) {
+            if (this.isPlaying) {
+              this.sync(params, timeSec, burstLevel);
+              return;
+            }
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!this.ctx) this.ctx = new AudioCtx();
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+
+            const now = this.ctx.currentTime;
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.setValueAtTime(0.0001, now);
+            this.masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.05);
+            this.masterGain.connect(this.ctx.destination);
+
+            this.bassGain = this.ctx.createGain();
+            this.trebleGain = this.ctx.createGain();
+            this.bassGain.connect(this.masterGain);
+            this.trebleGain.connect(this.masterGain);
+
+            this.bassOsc = this.ctx.createOscillator();
+            this.bassOsc.type = 'sine';
+            this.trebleOsc = this.ctx.createOscillator();
+            this.trebleOsc.type = 'sine';
+            this.bassOsc.connect(this.bassGain);
+            this.trebleOsc.connect(this.trebleGain);
+            this.bassOsc.start(now);
+            this.trebleOsc.start(now);
+
+            this.cymbalOscs = [];
+            this.cymbalGains = [];
+            for (let i = 0; i < CYMBAL_PARTIALS_HZ.length; i++) {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              gain.gain.setValueAtTime(0, now);
+              osc.connect(gain);
+              gain.connect(this.masterGain);
+              osc.start(now);
+              this.cymbalOscs.push(osc);
+              this.cymbalGains.push(gain);
+            }
+
+            this.isPlaying = true;
+            this.sync(params, timeSec, burstLevel);
+          }
+
+          sync(params, timeSec, burstLevel) {
+            if (!this.isPlaying || !this.ctx || !this.bassOsc || !this.trebleOsc) return;
+            const now = this.ctx.currentTime;
+            const { bassEnv, trebleEnv } = evaluateEnvelopes(timeSec, Boolean(params.dynamicEnvelope));
+            const bassFreq = computeAliasedFrequency(params.bassFreqHz, params.sampleRateHz).apparentHz;
+            const trebleFreq = computeAliasedFrequency(params.trebleFreqHz, params.sampleRateHz).apparentHz;
+
+            const bassTargetGain = bassFreq >= 15 ? params.bassAmp * bassEnv : 0;
+            const trebleTargetGain = trebleFreq >= 15 ? params.trebleAmp * trebleEnv : 0;
+
+            if (bassFreq >= 15) this.bassOsc.frequency.setTargetAtTime(bassFreq, now, 0.012);
+            if (trebleFreq >= 15) this.trebleOsc.frequency.setTargetAtTime(trebleFreq, now, 0.012);
+            this.bassGain.gain.setTargetAtTime(bassTargetGain, now, 0.012);
+            this.trebleGain.gain.setTargetAtTime(trebleTargetGain, now, 0.012);
+
+            const partialTargetGain =
+              burstLevel > 0.001 ? (burstLevel * 0.36) / CYMBAL_PARTIALS_HZ.length : 0;
+            for (let i = 0; i < CYMBAL_PARTIALS_HZ.length; i++) {
+              const osc = this.cymbalOscs[i];
+              const gain = this.cymbalGains[i];
+              const aliasedHz = computeAliasedFrequency(CYMBAL_PARTIALS_HZ[i], params.sampleRateHz).apparentHz;
+              if (aliasedHz >= 15) {
+                osc.frequency.setTargetAtTime(aliasedHz, now, 0.012);
+                gain.gain.setTargetAtTime(partialTargetGain, now, 0.01);
+              } else {
+                gain.gain.setTargetAtTime(0, now, 0.01);
+              }
+            }
+          }
+
+          stop() {
+            if (!this.isPlaying) return;
+            this.isPlaying = false;
+            if (this.ctx && this.masterGain) {
+              const now = this.ctx.currentTime;
+              this.masterGain.gain.setTargetAtTime(0.0001, now, 0.02);
+              const bOsc = this.bassOsc;
+              const tOsc = this.trebleOsc;
+              const cOscs = this.cymbalOscs.slice();
+              const mGain = this.masterGain;
+              setTimeout(() => {
+                try {
+                  if (bOsc) { bOsc.stop(); bOsc.disconnect(); }
+                  if (tOsc) { tOsc.stop(); tOsc.disconnect(); }
+                  cOscs.forEach((o) => { o.stop(); o.disconnect(); });
+                  mGain.disconnect();
+                } catch (_) {}
+              }, 90);
+            }
+            this.bassOsc = null;
+            this.trebleOsc = null;
+            this.bassGain = null;
+            this.trebleGain = null;
+            this.cymbalOscs = [];
+            this.cymbalGains = [];
+            this.masterGain = null;
+          }
+        }
+
+        const audioEngine = new AcousticAudioEngine();
+
+        /* =====================================================================
+           3. APPLICATION STATE & DOM REFERENCES
+           ===================================================================== */
+
+        const prefersReducedMotion =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const state = {
+          activePresetId: SIGNAL_PRESETS[0].id,
+          params: Object.assign({}, SIGNAL_PRESETS[0].params),
+          timeSec: 0,
+          isPlaying: !prefersReducedMotion,
+          audioActive: false,
+          burstLevel: 0,
+          burstStartedAt: null,
+
+          windowMs: 16,
+          showBass: true,
+          showTreble: true,
+          showCombined: true,
+          showDots: true,
+          isolateSingleSample: false,
+          probeFraction: 0.42,
+
+          fftSize: 512,
+          windowType: 'hann',
+          scaleMode: 'db',
+          hoverBin: null,
+        };
+
+        const HISTORY_COLUMNS = 180;
+        const SPEC_BANDS = 96;
+        const EQ_BARS = 48;
+        const spectrogramHistory = [];
+
+        // Offscreen 180x96 pixel buffer for zero-overhead spectrogram blitting
+        const specBufferCanvas = document.createElement('canvas');
+        specBufferCanvas.width = HISTORY_COLUMNS;
+        specBufferCanvas.height = SPEC_BANDS;
+        const specBufferCtx = specBufferCanvas.getContext('2d');
+        const specImageData = specBufferCtx.createImageData(HISTORY_COLUMNS, SPEC_BANDS);
+        // Fill initial buffer with dark slate (#0F172A)
+        for (let p = 0; p < specImageData.data.length; p += 4) {
+          specImageData.data[p] = 15;
+          specImageData.data[p + 1] = 23;
+          specImageData.data[p + 2] = 42;
+          specImageData.data[p + 3] = 255;
+        }
+
+        const canvasWidths = new WeakMap();
+        const resizeObserver = new ResizeObserver((entries) => {
+          let changed = false;
+          for (const entry of entries) {
+            const w = Math.max(240, Math.floor(entry.contentRect.width));
+            const canvas = entry.target.querySelector('canvas');
+            if (canvas && canvasWidths.get(canvas) !== w) {
+              canvasWidths.set(canvas, w);
+              changed = true;
+            }
+          }
+          if (changed) renderFrame(false);
+        });
+
+        const els = {
+          btnAudioToggle: document.getElementById('btn-audio-toggle'),
+          iconAudioOn: document.getElementById('icon-audio-on'),
+          iconAudioOff: document.getElementById('icon-audio-off'),
+          labelAudioToggle: document.getElementById('label-audio-toggle'),
+
+          presetButtons: document.getElementById('preset-buttons'),
+          btnPlayToggle: document.getElementById('btn-play-toggle'),
+          iconPause: document.getElementById('icon-pause'),
+          iconPlay: document.getElementById('icon-play'),
+          labelPlayToggle: document.getElementById('label-play-toggle'),
+          btnStep: document.getElementById('btn-step'),
+          btnReset: document.getElementById('btn-reset'),
+          chkPlucks: document.getElementById('chk-plucks'),
+          timeReadout: document.getElementById('time-readout'),
+
+          bassFreq: document.getElementById('bass-freq'),
+          bassAmp: document.getElementById('bass-amp'),
+          trebleFreq: document.getElementById('treble-freq'),
+          trebleAmp: document.getElementById('treble-amp'),
+          sampleRateSelect: document.getElementById('sample-rate-select'),
+
+          valBassFreq: document.getElementById('val-bass-freq'),
+          valBassAmp: document.getElementById('val-bass-amp'),
+          valTrebleFreq: document.getElementById('val-treble-freq'),
+          wrapTrebleFreq: document.getElementById('wrap-treble-freq'),
+          tickTrebleStatus: document.getElementById('tick-treble-status'),
+          valTrebleAmp: document.getElementById('val-treble-amp'),
+          nyquistCapLabel: document.getElementById('nyquist-cap-label'),
+          deckNyquistStatus: document.getElementById('deck-nyquist-status'),
+
+          toggleBass: document.getElementById('toggle-bass'),
+          lblToggleBass: document.getElementById('lbl-toggle-bass'),
+          toggleTreble: document.getElementById('toggle-treble'),
+          lblToggleTreble: document.getElementById('lbl-toggle-treble'),
+          toggleCombined: document.getElementById('toggle-combined'),
+          toggleDots: document.getElementById('toggle-dots'),
+          scopeZoom: document.getElementById('scope-zoom'),
+          btnIsolate: document.getElementById('btn-isolate'),
+          iconEyeOff: document.getElementById('icon-eye-off'),
+          iconEye: document.getElementById('icon-eye'),
+          lblIsolate: document.getElementById('lbl-isolate'),
+
+          superpositionCanvas: document.getElementById('superposition-canvas'),
+          inspectorDt: document.getElementById('inspector-dt'),
+          inspectorSampleIdx: document.getElementById('inspector-sample-idx'),
+          inspectorPcm: document.getElementById('inspector-pcm'),
+          inspectorTimeNorm: document.getElementById('inspector-time-norm'),
+          inspectorBass: document.getElementById('inspector-bass'),
+          inspectorTreble: document.getElementById('inspector-treble'),
+          inspectorNet: document.getElementById('inspector-net'),
+          inspectorCalloutTitle: document.getElementById('inspector-callout-title'),
+          inspectorCalloutNum: document.getElementById('inspector-callout-num'),
+
+          aliasingStatus: document.getElementById('aliasing-status'),
+          legendTrueTreble: document.getElementById('legend-true-treble'),
+          legendAdcRate: document.getElementById('legend-adc-rate'),
+          legendAliasedWrap: document.getElementById('legend-aliased-wrap'),
+          legendAliasedText: document.getElementById('legend-aliased-text'),
+          aliasingCanvas: document.getElementById('aliasing-canvas'),
+          rateListTrebleHz: document.getElementById('rate-list-treble-hz'),
+          rateCompareList: document.getElementById('rate-compare-list'),
+          nyquistFooterLimit: document.getElementById('nyquist-footer-limit'),
+          nyquistFooterDt: document.getElementById('nyquist-footer-dt'),
+
+          fftSliceSummary: document.getElementById('fft-slice-summary'),
+          fftBinsSummary: document.getElementById('fft-bins-summary'),
+          btnWinHann: document.getElementById('btn-win-hann'),
+          btnWinRect: document.getElementById('btn-win-rect'),
+          windowCanvas: document.getElementById('window-canvas'),
+          fftSizeSelect: document.getElementById('fft-size-select'),
+          windowNote: document.getElementById('window-note'),
+
+          btnScaleDb: document.getElementById('btn-scale-db'),
+          btnScaleLin: document.getElementById('btn-scale-lin'),
+          spectrumCanvas: document.getElementById('spectrum-canvas'),
+          statBassPeak: document.getElementById('stat-bass-peak'),
+          statTreblePeak: document.getElementById('stat-treble-peak'),
+          statScaleNote: document.getElementById('stat-scale-note'),
+
+          btnSpecPlay: document.getElementById('btn-spec-play'),
+          iconSpecPause: document.getElementById('icon-spec-pause'),
+          iconSpecPlay: document.getElementById('icon-spec-play'),
+          lblSpecPlay: document.getElementById('lbl-spec-play'),
+          btnBurst: document.getElementById('btn-burst'),
+          eqCanvas: document.getElementById('live-eq-canvas'),
+          spectrogramCanvas: document.getElementById('spectrogram-canvas'),
+        };
+
+        /* =====================================================================
+           4. CANVAS HELPERS & RENDERERS
+           ===================================================================== */
+
+        function prepareCanvas(canvas, cssHeight) {
+          let cssWidth = canvasWidths.get(canvas);
+          if (!cssWidth) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            cssWidth = Math.max(240, Math.floor(rect.width));
+            canvasWidths.set(canvas, cssWidth);
+          }
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const targetW = Math.round(cssWidth * dpr);
+          const targetH = Math.round(cssHeight * dpr);
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          return { ctx, w: cssWidth, h: cssHeight };
+        }
+
+        function dbToColor(db, floorDb) {
+          const norm = Math.max(0, Math.min(1, (db - floorDb) / (0 - floorDb)));
+          if (norm < 0.35) {
+            const t = norm / 0.35;
+            return [Math.round(15 + t * 18), Math.round(23 + t * 48), Math.round(42 + t * 120)];
+          }
+          if (norm < 0.7) {
+            const t = (norm - 0.35) / 0.35;
+            return [Math.round(33 - t * 20), Math.round(71 + t * 95), Math.round(162 - t * 14)];
+          }
+          const t = (norm - 0.7) / 0.3;
+          return [Math.round(13 + t * 232), Math.round(166 - t * 8), Math.round(148 - t * 120)];
+        }
+
+        function pushSpectrogramColumn(dbMagnitudes) {
+          const data = specImageData.data;
+          const rowBytes = HISTORY_COLUMNS * 4;
+          // Shift every row left by 1 pixel
+          for (let y = 0; y < SPEC_BANDS; y++) {
+            const rowStart = y * rowBytes;
+            data.copyWithin(rowStart, rowStart + 4, rowStart + rowBytes);
+          }
+          // Paint the newest column at x = HISTORY_COLUMNS - 1
+          const binCount = dbMagnitudes.length;
+          const x = HISTORY_COLUMNS - 1;
+          for (let band = 0; band < SPEC_BANDS; band++) {
+            const startBin = Math.floor((band / SPEC_BANDS) * binCount);
+            const endBin = Math.max(startBin + 1, Math.floor(((band + 1) / SPEC_BANDS) * binCount));
+            let peakDb = -80;
+            for (let k = startBin; k < endBin && k < binCount; k++) {
+              if (dbMagnitudes[k] > peakDb) peakDb = dbMagnitudes[k];
+            }
+            const rgb = dbToColor(peakDb, -80);
+            const py = SPEC_BANDS - 1 - band;
+            const idx = (py * HISTORY_COLUMNS + x) * 4;
+            data[idx] = rgb[0];
+            data[idx + 1] = rgb[1];
+            data[idx + 2] = rgb[2];
+            data[idx + 3] = 255;
+          }
+          specBufferCtx.putImageData(specImageData, 0, 0);
+        }
+
+        function seedSpectrogram() {
+          spectrogramHistory.length = 0;
+          for (let p = 0; p < specImageData.data.length; p += 4) {
+            specImageData.data[p] = 15;
+            specImageData.data[p + 1] = 23;
+            specImageData.data[p + 2] = 42;
+            specImageData.data[p + 3] = 255;
+          }
+          for (let i = 0; i < 64; i++) {
+            const t = i * 0.016;
+            const raw = generateSampleStream(t, state.fftSize, state.params, 0);
+            const spec = computeSpectrum(raw, state.params.sampleRateHz, state.windowType, -80);
+            pushSpectrogramColumn(spec.dbMagnitudes);
+          }
+        }
+
+        function drawSuperposition() {
+          const { ctx, w, h } = prepareCanvas(els.superpositionCanvas, 340);
+          const padLeft = 56, padRight = 20, padTop = 24, padBottom = 36;
+          const plotW = Math.max(10, w - padLeft - padRight);
+          const plotH = Math.max(10, h - padTop - padBottom);
+          const midY = padTop + plotH / 2;
+          const yScale = (plotH / 2) * 0.84;
+
+          const displayStartSec =
+            state.isPlaying && state.params.bassFreqHz > 0
+              ? Math.floor(state.timeSec * state.params.bassFreqHz) / state.params.bassFreqHz
+              : state.timeSec;
+
+          const spanSec = state.windowMs / 1000;
+          const dt = 1 / state.params.sampleRateHz;
+          const rawProbeTime = displayStartSec + state.probeFraction * spanSec;
+          const sampleIndex = Math.round(rawProbeTime / dt);
+          const snappedTime = sampleIndex * dt;
+          const probed = evaluateInstantSample(snappedTime, state.params, state.burstLevel);
+
+          // Update Inspector Panel
+          els.inspectorDt.textContent = '1 / ' + state.params.sampleRateHz.toLocaleString() + ' s';
+          els.inspectorSampleIdx.textContent = '16-Bit PCM Output (Sample #' + sampleIndex + ')';
+          els.inspectorPcm.textContent =
+            probed.pcm16 >= 0 ? '+' + probed.pcm16.toLocaleString() : probed.pcm16.toLocaleString();
+          els.inspectorTimeNorm.textContent =
+            'Time: ' +
+            (probed.tSec * 1000).toFixed(3) +
+            ' ms \u00b7 Norm: ' +
+            (probed.combined >= 0 ? '+' : '') +
+            probed.combined.toFixed(4);
+          els.inspectorBass.textContent = (probed.bass >= 0 ? '+' : '') + probed.bass.toFixed(4);
+          const trebleTotal = probed.treble + probed.transient;
+          els.inspectorTreble.textContent = (trebleTotal >= 0 ? '+' : '') + trebleTotal.toFixed(4);
+          els.inspectorNet.textContent = (probed.combined >= 0 ? '+' : '') + probed.combined.toFixed(4);
+          els.inspectorCalloutTitle.textContent = state.isolateSingleSample
+            ? 'One Isolated Dot Reveals Zero Frequency Info'
+            : 'Why One Dot Cannot Show Hz';
+          els.inspectorCalloutNum.textContent = String(probed.pcm16);
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+
+          // Horizontal grid
+          const yLevels = [1, 0.5, 0, -0.5, -1];
+          ctx.font = '500 11px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          for (const lvl of yLevels) {
+            const y = midY - lvl * yScale;
+            ctx.beginPath();
+            ctx.moveTo(padLeft, y);
+            ctx.lineTo(w - padRight, y);
+            ctx.strokeStyle = lvl === 0 ? '#CBD5E1' : '#F1F5F9';
+            ctx.lineWidth = lvl === 0 ? 1.5 : 1;
+            ctx.stroke();
+            ctx.fillStyle = '#64748B';
+            ctx.fillText(lvl === 0 ? '0.0' : lvl.toFixed(1), padLeft - 10, y);
+          }
+
+          // Vertical time grid
+          const numXTicks = 4;
+          ctx.textBaseline = 'top';
+          for (let i = 0; i <= numXTicks; i++) {
+            const frac = i / numXTicks;
+            const x = padLeft + frac * plotW;
+            ctx.beginPath();
+            ctx.moveTo(x, padTop);
+            ctx.lineTo(x, padTop + plotH);
+            ctx.strokeStyle = '#F1F5F9';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#64748B';
+            ctx.textAlign = i === 0 ? 'left' : i === numXTicks ? 'right' : 'center';
+            ctx.fillText('+' + (frac * state.windowMs).toFixed(1) + ' ms', x, padTop + plotH + 10);
+          }
+
+          if (!state.isolateSingleSample) {
+            const steps = Math.max(400, Math.round(plotW * 1.5));
+            const drawCurve = (extractor, color, lineWidth) => {
+              ctx.save();
+              ctx.beginPath();
+              ctx.strokeStyle = color;
+              ctx.lineWidth = lineWidth;
+              for (let i = 0; i <= steps; i++) {
+                const frac = i / steps;
+                const t = displayStartSec + frac * spanSec;
+                const val = Math.max(-1.25, Math.min(1.25, extractor(t)));
+                const x = padLeft + frac * plotW;
+                const y = midY - val * yScale;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+              ctx.restore();
+            };
+
+            if (state.showBass) {
+              drawCurve(
+                (t) => evaluateInstantSample(t, state.params, state.burstLevel).bass,
+                'rgba(37, 99, 235, 0.72)',
+                1.75
+              );
+            }
+            if (state.showTreble) {
+              drawCurve((t) => {
+                const s = evaluateInstantSample(t, state.params, state.burstLevel);
+                return s.treble + s.transient;
+              }, 'rgba(13, 148, 136, 0.78)', 1.35);
+            }
+            if (state.showCombined) {
+              drawCurve(
+                (t) => evaluateInstantSample(t, state.params, state.burstLevel).combined,
+                '#0F172A',
+                2.4
+              );
+            }
+
+            if (state.showDots) {
+              const firstIdx = Math.ceil(displayStartSec / dt);
+              const lastIdx = Math.floor((displayStartSec + spanSec) / dt);
+              const totalVisible = Math.max(1, lastIdx - firstIdx + 1);
+              const stride = totalVisible > 220 ? Math.ceil(totalVisible / 160) : 1;
+              const dotRadius = totalVisible > 140 ? 2.2 : 3.2;
+
+              ctx.fillStyle = '#1D4ED8';
+              for (let idx = firstIdx; idx <= lastIdx; idx += stride) {
+                const t = idx * dt;
+                const frac = (t - displayStartSec) / spanSec;
+                const x = padLeft + frac * plotW;
+                const s = evaluateInstantSample(t, state.params, state.burstLevel);
+                const y = midY - Math.max(-1.25, Math.min(1.25, s.combined)) * yScale;
+                ctx.beginPath();
+                ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+
+          // Probed sample marker
+          const probeFracClamped = Math.max(0, Math.min(1, (probed.tSec - displayStartSec) / spanSec));
+          const px = padLeft + probeFracClamped * plotW;
+          const py = midY - Math.max(-1.25, Math.min(1.25, probed.combined)) * yScale;
+
+          ctx.beginPath();
+          ctx.moveTo(px, midY);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle = '#DC2626';
+          ctx.lineWidth = 1.75;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([3, 3]);
+          ctx.moveTo(px, padTop);
+          ctx.lineTo(px, padTop + plotH);
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(px, py, state.isolateSingleSample ? 7.5 : 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#DC2626';
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          if (state.isolateSingleSample) {
+            ctx.font = '600 12px "IBM Plex Mono", monospace';
+            ctx.textAlign = px > w * 0.65 ? 'right' : 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = '#0F172A';
+            const labelX = px > w * 0.65 ? px - 12 : px + 12;
+            ctx.fillText(
+              'PCM[' + sampleIndex + '] = ' + (probed.pcm16 >= 0 ? '+' : '') + probed.pcm16,
+              labelX,
+              Math.max(padTop + 18, py - 8)
+            );
+          }
+        }
+
+        function drawSamplingAliasing() {
+          const { ctx, w, h } = prepareCanvas(els.aliasingCanvas, 250);
+          const padLeft = 52, padRight = 20, padTop = 22, padBottom = 34;
+          const plotW = Math.max(10, w - padLeft - padRight);
+          const plotH = Math.max(10, h - padTop - padBottom);
+          const midY = padTop + plotH / 2;
+          const yScale = (plotH / 2) * 0.78;
+          const zoomMs = 2.5;
+          const spanSec = zoomMs / 1000;
+
+          const aliasInfo = computeAliasedFrequency(state.params.trebleFreqHz, state.params.sampleRateHz);
+          const amp = Math.max(0.15, state.params.trebleAmp);
+          const normalizeY = (val) => midY - (val / amp) * yScale;
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.beginPath();
+          ctx.moveTo(padLeft, midY);
+          ctx.lineTo(w - padRight, midY);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          ctx.font = '500 11px "IBM Plex Mono", monospace';
+          ctx.textBaseline = 'top';
+          for (let i = 0; i <= 5; i++) {
+            const frac = i / 5;
+            const x = padLeft + frac * plotW;
+            ctx.beginPath();
+            ctx.moveTo(x, padTop);
+            ctx.lineTo(x, padTop + plotH);
+            ctx.strokeStyle = '#F1F5F9';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#64748B';
+            ctx.textAlign = i === 0 ? 'left' : i === 5 ? 'right' : 'center';
+            ctx.fillText('+' + (frac * zoomMs).toFixed(1) + ' ms', x, padTop + plotH + 10);
+          }
+
+          const steps = 600;
+          ctx.beginPath();
+          ctx.strokeStyle = aliasInfo.isAliased ? 'rgba(13, 148, 136, 0.42)' : '#0D9488';
+          ctx.lineWidth = aliasInfo.isAliased ? 1.5 : 2;
+          for (let i = 0; i <= steps; i++) {
+            const frac = i / steps;
+            const t = state.timeSec + frac * spanSec;
+            const { trebleEnv } = evaluateEnvelopes(t, Boolean(state.params.dynamicEnvelope));
+            const val = amp * trebleEnv * Math.sin(2 * Math.PI * state.params.trebleFreqHz * t);
+            const x = padLeft + frac * plotW;
+            const y = normalizeY(val);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          if (aliasInfo.isAliased) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 2.4;
+            const sign = aliasInfo.phaseInverted ? -1 : 1;
+            for (let i = 0; i <= steps; i++) {
+              const frac = i / steps;
+              const t = state.timeSec + frac * spanSec;
+              const { trebleEnv } = evaluateEnvelopes(t, Boolean(state.params.dynamicEnvelope));
+              const val = sign * amp * trebleEnv * Math.sin(2 * Math.PI * aliasInfo.apparentHz * t);
+              const x = padLeft + frac * plotW;
+              const y = normalizeY(val);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const dt = 1 / state.params.sampleRateHz;
+          const firstIdx = Math.ceil(state.timeSec / dt);
+          const lastIdx = Math.floor((state.timeSec + spanSec) / dt);
+          const dotRadius = lastIdx - firstIdx > 70 ? 2.5 : 4;
+
+          for (let idx = firstIdx; idx <= lastIdx; idx++) {
+            const t = idx * dt;
+            const frac = (t - state.timeSec) / spanSec;
+            const x = padLeft + frac * plotW;
+            const { trebleEnv } = evaluateEnvelopes(t, Boolean(state.params.dynamicEnvelope));
+            const val = amp * trebleEnv * Math.sin(2 * Math.PI * state.params.trebleFreqHz * t);
+            const y = normalizeY(val);
+
+            ctx.beginPath();
+            ctx.moveTo(x, midY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = aliasInfo.isAliased ? 'rgba(217, 119, 6, 0.35)' : 'rgba(13, 148, 136, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+            ctx.fillStyle = aliasInfo.isAliased ? '#D97706' : '#0F172A';
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#64748B';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Treble', padLeft - 8, padTop + 12);
+        }
+
+        function drawFftPipeline(raw, spectrum) {
+          // 1. Windowing canvas
+          {
+            const { ctx, w, h } = prepareCanvas(els.windowCanvas, 250);
+            const padLeft = 44, padRight = 16, padTop = 20, padBottom = 32;
+            const plotW = Math.max(10, w - padLeft - padRight);
+            const plotH = Math.max(10, h - padTop - padBottom);
+            const midY = padTop + plotH / 2;
+            const yScale = (plotH / 2) * 0.82;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.beginPath();
+            ctx.moveTo(padLeft, midY);
+            ctx.lineTo(w - padRight, midY);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.font = '500 11px "IBM Plex Mono", monospace';
+            ctx.fillStyle = '#64748B';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i <= 4; i++) {
+              const frac = i / 4;
+              const x = padLeft + frac * plotW;
+              ctx.beginPath();
+              ctx.moveTo(x, padTop);
+              ctx.lineTo(x, padTop + plotH);
+              ctx.strokeStyle = '#F1F5F9';
+              ctx.stroke();
+              ctx.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
+              ctx.fillText(String(Math.round(frac * state.fftSize)), x, padTop + plotH + 8);
+            }
+
+            const maxSampleDraw = Math.min(state.fftSize, Math.max(256, Math.round(plotW * 1.5)));
+            const stride = Math.max(1, Math.floor(state.fftSize / maxSampleDraw));
+
+            if (state.windowType === 'hann') {
+              ctx.beginPath();
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+              ctx.lineWidth = 1.1;
+              for (let i = 0; i < state.fftSize; i += stride) {
+                const x = padLeft + (i / (state.fftSize - 1)) * plotW;
+                const y = midY - Math.max(-1.2, Math.min(1.2, raw[i])) * yScale;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            }
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 1.6;
+            for (let i = 0; i < state.fftSize; i += stride) {
+              const x = padLeft + (i / (state.fftSize - 1)) * plotW;
+              const y = midY - Math.max(-1.2, Math.min(1.2, spectrum.windowed[i])) * yScale;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.save();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = state.windowType === 'hann' ? '#D97706' : '#DC2626';
+            ctx.lineWidth = 1.8;
+
+            ctx.beginPath();
+            for (let i = 0; i < state.fftSize; i += stride) {
+              const x = padLeft + (i / (state.fftSize - 1)) * plotW;
+              const y = midY - spectrum.win[i] * yScale;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.beginPath();
+            for (let i = 0; i < state.fftSize; i += stride) {
+              const x = padLeft + (i / (state.fftSize - 1)) * plotW;
+              const y = midY + spectrum.win[i] * yScale;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 2. Spectrum canvas
+          {
+            const { ctx, w, h } = prepareCanvas(els.spectrumCanvas, 250);
+            const padLeft = 52, padRight = 20, padTop = 20, padBottom = 32;
+            const plotW = Math.max(10, w - padLeft - padRight);
+            const plotH = Math.max(10, h - padTop - padBottom);
+            const baseY = padTop + plotH;
+            const floorDb = -80;
+            const nyquist = spectrum.sampleRateHz / 2;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.font = '500 11px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            if (state.scaleMode === 'db') {
+              for (const db of [0, -20, -40, -60, -80]) {
+                const y = baseY - ((db - floorDb) / 80) * plotH;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(w - padRight, y);
+                ctx.strokeStyle = db === -80 ? '#CBD5E1' : '#F1F5F9';
+                ctx.lineWidth = db === -80 ? 1.25 : 1;
+                ctx.stroke();
+                ctx.fillStyle = '#64748B';
+                ctx.fillText(db + ' dB', padLeft - 8, y);
+              }
+            } else {
+              for (const v of [1.0, 0.75, 0.5, 0.25, 0.0]) {
+                const y = baseY - v * plotH;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(w - padRight, y);
+                ctx.strokeStyle = v === 0 ? '#CBD5E1' : '#F1F5F9';
+                ctx.lineWidth = v === 0 ? 1.25 : 1;
+                ctx.stroke();
+                ctx.fillStyle = '#64748B';
+                ctx.fillText(v.toFixed(2), padLeft - 8, y);
+              }
+            }
+
+            ctx.textBaseline = 'top';
+            const xTickCount = 4;
+            for (let i = 0; i <= xTickCount; i++) {
+              const frac = i / xTickCount;
+              const x = padLeft + frac * plotW;
+              const hz = Math.round(frac * nyquist);
+              ctx.beginPath();
+              ctx.moveTo(x, padTop);
+              ctx.lineTo(x, baseY);
+              ctx.strokeStyle = '#F1F5F9';
+              ctx.stroke();
+              ctx.fillStyle = '#64748B';
+              ctx.textAlign = i === 0 ? 'left' : i === xTickCount ? 'right' : 'center';
+              ctx.fillText(hz >= 1000 ? (hz / 1000).toFixed(1) + 'k' : hz + ' Hz', x, baseY + 8);
+            }
+
+            const getNormHeight = (bin) =>
+              state.scaleMode === 'db'
+                ? Math.max(0, Math.min(1, (spectrum.dbMagnitudes[bin] - floorDb) / 80))
+                : Math.max(0, Math.min(1, spectrum.linearMagnitudes[bin]));
+
+            ctx.beginPath();
+            ctx.moveTo(padLeft, baseY);
+            for (let k = 0; k < spectrum.binCount; k++) {
+              const x = padLeft + (k / (spectrum.binCount - 1)) * plotW;
+              const y = baseY - getNormHeight(k) * plotH;
+              ctx.lineTo(x, y);
+            }
+            ctx.lineTo(padLeft + plotW, baseY);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+            ctx.fill();
+
+            ctx.beginPath();
+            for (let k = 0; k < spectrum.binCount; k++) {
+              const x = padLeft + (k / (spectrum.binCount - 1)) * plotW;
+              const y = baseY - getNormHeight(k) * plotH;
+              if (k === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#1D4ED8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            const bassAlias = computeAliasedFrequency(state.params.bassFreqHz, state.params.sampleRateHz);
+            const trebleAlias = computeAliasedFrequency(state.params.trebleFreqHz, state.params.sampleRateHz);
+
+            const drawMarker = (hz, label, color) => {
+              if (hz <= 0 || hz > nyquist) return;
+              const x = padLeft + (hz / nyquist) * plotW;
+              const bin = Math.min(spectrum.binCount - 1, Math.max(0, Math.round(hz / spectrum.binWidthHz)));
+              const y = baseY - getNormHeight(bin) * plotH;
+
+              ctx.beginPath();
+              ctx.arc(x, y, 4, 0, Math.PI * 2);
+              ctx.fillStyle = color;
+              ctx.fill();
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+
+              ctx.font = '600 11px "IBM Plex Mono", monospace';
+              ctx.fillStyle = color;
+              ctx.textAlign = x > w * 0.72 ? 'right' : 'left';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(label, x > w * 0.72 ? x - 8 : x + 8, Math.max(padTop + 14, y - 4));
+            };
+
+            drawMarker(bassAlias.apparentHz, 'Bass ' + Math.round(bassAlias.apparentHz) + ' Hz', '#2563EB');
+            drawMarker(
+              trebleAlias.apparentHz,
+              (trebleAlias.isAliased ? 'Aliased ' : 'Treble ') + Math.round(trebleAlias.apparentHz) + ' Hz',
+              trebleAlias.isAliased ? '#D97706' : '#0D9488'
+            );
+
+            // Peak energy cards
+            const bassBin = Math.min(
+              spectrum.binCount - 1,
+              Math.max(1, Math.round(bassAlias.apparentHz / spectrum.binWidthHz))
+            );
+            const trebleBin = Math.min(
+              spectrum.binCount - 1,
+              Math.max(1, Math.round(trebleAlias.apparentHz / spectrum.binWidthHz))
+            );
+            els.statBassPeak.textContent =
+              state.scaleMode === 'db'
+                ? spectrum.dbMagnitudes[bassBin].toFixed(1) + ' dB'
+                : spectrum.linearMagnitudes[bassBin].toFixed(3) + ' linear';
+            els.statTreblePeak.textContent =
+              state.scaleMode === 'db'
+                ? spectrum.dbMagnitudes[trebleBin].toFixed(1) + ' dB'
+                : spectrum.linearMagnitudes[trebleBin].toFixed(3) + ' linear';
+
+            // Hover crosshair
+            if (state.hoverBin !== null && state.hoverBin >= 0 && state.hoverBin < spectrum.binCount) {
+              const x = padLeft + (state.hoverBin / (spectrum.binCount - 1)) * plotW;
+              const y = baseY - getNormHeight(state.hoverBin) * plotH;
+              ctx.save();
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(x, padTop);
+              ctx.lineTo(x, baseY);
+              ctx.strokeStyle = '#64748B';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+              ctx.restore();
+
+              ctx.beginPath();
+              ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+              ctx.fillStyle = '#0F172A';
+              ctx.fill();
+
+              const hz = spectrum.frequenciesHz[state.hoverBin];
+              const valText =
+                state.scaleMode === 'db'
+                  ? spectrum.dbMagnitudes[state.hoverBin].toFixed(1) + ' dB'
+                  : spectrum.linearMagnitudes[state.hoverBin].toFixed(3) + ' lin';
+              ctx.font = '600 11px "IBM Plex Mono", monospace';
+              ctx.fillStyle = '#0F172A';
+              ctx.textAlign = x > w * 0.65 ? 'right' : 'left';
+              ctx.textBaseline = 'top';
+              ctx.fillText(
+                'Bin ' + state.hoverBin + ' \u00b7 ' + Math.round(hz) + ' Hz \u00b7 ' + valText,
+                x > w * 0.65 ? x - 8 : x + 8,
+                padTop + 2
+              );
+            }
+          }
+        }
+
+        function drawEqAndSpectrogram(spectrum, pushSlice) {
+          if (pushSlice) {
+            pushSpectrogramColumn(spectrum.dbMagnitudes);
+          }
+
+          // 1. Live Bouncing EQ Bars
+          {
+            const { ctx, w, h } = prepareCanvas(els.eqCanvas, 250);
+            const padLeft = 48, padRight = 14, padTop = 18, padBottom = 34;
+            const plotW = Math.max(10, w - padLeft - padRight);
+            const plotH = Math.max(10, h - padTop - padBottom);
+            const baseY = padTop + plotH;
+            const floorDb = -80;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.font = '500 10px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (const db of [0, -20, -40, -60, -80]) {
+              const y = baseY - ((db - floorDb) / 80) * plotH;
+              ctx.beginPath();
+              ctx.moveTo(padLeft, y);
+              ctx.lineTo(w - padRight, y);
+              ctx.strokeStyle = db === -80 ? '#CBD5E1' : '#F1F5F9';
+              ctx.stroke();
+              ctx.fillStyle = '#64748B';
+              ctx.fillText(String(db), padLeft - 6, y);
+            }
+
+            const barSlotW = plotW / EQ_BARS;
+            const barW = Math.max(2, barSlotW * 0.72);
+            for (let b = 0; b < EQ_BARS; b++) {
+              const startBin = Math.floor((b / EQ_BARS) * spectrum.binCount);
+              const endBin = Math.max(startBin + 1, Math.floor(((b + 1) / EQ_BARS) * spectrum.binCount));
+              let maxDb = floorDb;
+              for (let k = startBin; k < endBin && k < spectrum.binCount; k++) {
+                if (spectrum.dbMagnitudes[k] > maxDb) maxDb = spectrum.dbMagnitudes[k];
+              }
+              const norm = Math.max(0.02, (maxDb - floorDb) / 80);
+              const barH = norm * plotH;
+              const x = padLeft + b * barSlotW + (barSlotW - barW) / 2;
+              ctx.fillStyle = b < EQ_BARS * 0.18 ? '#2563EB' : '#0D9488';
+              ctx.fillRect(x, baseY - barH, barW, barH);
+            }
+
+            const nyquist = state.params.sampleRateHz / 2;
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#64748B';
+            ctx.textAlign = 'left';
+            ctx.fillText('0 Hz', padLeft, baseY + 10);
+            ctx.textAlign = 'center';
+            ctx.fillText((nyquist / 2000).toFixed(1) + ' kHz', padLeft + plotW / 2, baseY + 10);
+            ctx.textAlign = 'right';
+            ctx.fillText((nyquist / 1000).toFixed(1) + ' kHz', padLeft + plotW, baseY + 10);
+          }
+
+          // 2. Waterfall Spectrogram (single fast drawImage blit)
+          {
+            const { ctx, w, h } = prepareCanvas(els.spectrogramCanvas, 250);
+            const padLeft = 52, padRight = 14, padTop = 18, padBottom = 34;
+            const plotW = Math.max(10, w - padLeft - padRight);
+            const plotH = Math.max(10, h - padTop - padBottom);
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(specBufferCanvas, padLeft, padTop, plotW, plotH);
+
+            const nyquist = state.params.sampleRateHz / 2;
+            ctx.font = '500 10px "IBM Plex Mono", monospace';
+            ctx.fillStyle = '#64748B';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((nyquist / 1000).toFixed(1) + 'k', padLeft - 6, padTop + 8);
+            ctx.fillText((nyquist / 2000).toFixed(1) + 'k', padLeft - 6, padTop + plotH / 2);
+            ctx.fillText('0 Hz', padLeft - 6, padTop + plotH - 6);
+
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'left';
+            ctx.fillText('Older Slices', padLeft, padTop + plotH + 10);
+            ctx.textAlign = 'right';
+            ctx.fillText('Sliding Analysis Window \u2192 Now', padLeft + plotW, padTop + plotH + 10);
+          }
+        }
+
+        /* =====================================================================
+           5. UI SYNCHRONIZATION & INTERACTION WIRING
+           ===================================================================== */
+
+        function renderPresetButtons() {
+          els.presetButtons.innerHTML = '';
+          SIGNAL_PRESETS.forEach((preset) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = preset.label;
+            btn.className = 'btn ' + (state.activePresetId === preset.id ? 'btn-dark' : 'btn-subtle');
+            btn.addEventListener('click', () => {
+              state.activePresetId = preset.id;
+              state.params = Object.assign({}, preset.params);
+              syncControlsFromState();
+              renderFrame(true);
+            });
+            els.presetButtons.appendChild(btn);
+          });
+        }
+
+        function renderSampleRateComparison() {
+          els.rateCompareList.innerHTML = '';
+          SAMPLE_RATE_OPTIONS.forEach((opt) => {
+            const cap = opt.value / 2;
+            const active = state.params.sampleRateHz === opt.value;
+            const fails = state.params.trebleFreqHz > cap;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'rate-btn' + (active ? ' active' : '');
+            btn.innerHTML =
+              '<div>' +
+              '<div class="rate-name">' + opt.label + ' <span class="rate-ctx">\u00b7 ' + opt.context + '</span></div>' +
+              '<div class="rate-cap mono">Nyquist ceiling: ' + cap.toLocaleString() + ' Hz</div>' +
+              '</div>' +
+              '<span class="rate-status mono ' + (fails ? 'text-amber' : 'text-emerald') + '">' +
+              (fails ? '\u25b2 Aliases' : '\u25cf Clean') +
+              '</span>';
+            btn.addEventListener('click', () => {
+              state.activePresetId = 'custom';
+              state.params.sampleRateHz = opt.value;
+              syncControlsFromState();
+              renderFrame(true);
+            });
+            els.rateCompareList.appendChild(btn);
+          });
+        }
+
+        function syncControlsFromState() {
+          const p = state.params;
+          const nyquist = computeNyquistFrequency(p.sampleRateHz);
+          const aliasInfo = computeAliasedFrequency(p.trebleFreqHz, p.sampleRateHz);
+          const samplesPerCycle = p.sampleRateHz / p.trebleFreqHz;
+
+          renderPresetButtons();
+
+          // Sliders & selects
+          els.bassFreq.value = String(p.bassFreqHz);
+          els.bassAmp.value = String(p.bassAmp);
+          els.trebleFreq.value = String(p.trebleFreqHz);
+          els.trebleAmp.value = String(p.trebleAmp);
+          els.sampleRateSelect.value = String(p.sampleRateHz);
+          els.chkPlucks.checked = Boolean(p.dynamicEnvelope);
+
+          els.valBassFreq.textContent = String(p.bassFreqHz);
+          els.valBassAmp.textContent = p.bassAmp.toFixed(2);
+          els.valTrebleFreq.textContent = p.trebleFreqHz.toLocaleString();
+          els.valTrebleAmp.textContent = p.trebleAmp.toFixed(2);
+
+          els.wrapTrebleFreq.className = 'slider-val mono ' + (aliasInfo.isAliased ? 'text-amber' : 'text-teal');
+          els.tickTrebleStatus.textContent = aliasInfo.isAliased ? '\u25b2 Above Nyquist' : 'Rapid zig-zag';
+          els.nyquistCapLabel.textContent =
+            'Cap: ' + (nyquist / 1000).toFixed(nyquist % 1000 === 0 ? 0 : 2) + ' kHz';
+          els.deckNyquistStatus.innerHTML = aliasInfo.isAliased
+            ? '<span class="font-semibold text-amber">\u25b2 Aliasing active (&gt; ' + nyquist.toLocaleString() + ' Hz)</span>'
+            : '<span class="text-emerald">\u25cf Clean capture (&le; ' + nyquist.toLocaleString() + ' Hz)</span>';
+
+          // Playback toggle state
+          els.btnPlayToggle.className = 'btn ' + (state.isPlaying ? 'btn-primary' : 'btn-subtle');
+          els.iconPause.classList.toggle('hidden', !state.isPlaying);
+          els.iconPlay.classList.toggle('hidden', state.isPlaying);
+          els.labelPlayToggle.textContent = state.isPlaying ? 'Pause Time' : 'Animate Time';
+
+          els.btnSpecPlay.className = 'btn ' + (state.isPlaying ? 'btn-primary' : 'btn-dark');
+          els.iconSpecPause.classList.toggle('hidden', !state.isPlaying);
+          els.iconSpecPlay.classList.toggle('hidden', state.isPlaying);
+          els.lblSpecPlay.textContent = state.isPlaying ? 'Pause Window' : 'Slide Window';
+
+          // Audio button
+          els.btnAudioToggle.classList.toggle('active', state.audioActive);
+          els.btnAudioToggle.setAttribute('aria-pressed', String(state.audioActive));
+          els.iconAudioOn.classList.toggle('hidden', state.audioActive);
+          els.iconAudioOff.classList.toggle('hidden', !state.audioActive);
+          els.labelAudioToggle.textContent = state.audioActive ? 'Mute Audio' : 'Listen Live';
+
+          // Superposition toggles
+          els.lblToggleBass.textContent = 'Bass (' + p.bassFreqHz + ' Hz)';
+          els.lblToggleTreble.textContent = 'Treble (' + p.trebleFreqHz.toLocaleString() + ' Hz)';
+          els.toggleBass.className = 'layer-btn' + (state.showBass ? ' on-blue' : '');
+          els.toggleBass.setAttribute('aria-pressed', String(state.showBass));
+          els.toggleTreble.className = 'layer-btn' + (state.showTreble ? ' on-teal' : '');
+          els.toggleTreble.setAttribute('aria-pressed', String(state.showTreble));
+          els.toggleCombined.className = 'layer-btn' + (state.showCombined ? ' on-slate' : '');
+          els.toggleCombined.setAttribute('aria-pressed', String(state.showCombined));
+          els.toggleDots.className = 'layer-btn' + (state.showDots ? ' on-blue' : '');
+          els.toggleDots.setAttribute('aria-pressed', String(state.showDots));
+
+          els.btnIsolate.className = 'btn ' + (state.isolateSingleSample ? 'btn-danger' : 'btn-outline');
+          els.btnIsolate.setAttribute('aria-pressed', String(state.isolateSingleSample));
+          els.iconEyeOff.classList.toggle('hidden', state.isolateSingleSample);
+          els.iconEye.classList.toggle('hidden', !state.isolateSingleSample);
+          els.lblIsolate.textContent = state.isolateSingleSample ? 'Show Full Wave' : 'Isolate 1 Dot';
+
+          // Sampling section headers & legends
+          els.aliasingStatus.className = 'font-semibold ' + (aliasInfo.isAliased ? 'text-amber' : 'text-emerald');
+          els.aliasingStatus.textContent = aliasInfo.isAliased
+            ? '\u25b2 ALIASING: ' + p.trebleFreqHz.toLocaleString() + ' Hz folds to ' + Math.round(aliasInfo.apparentHz).toLocaleString() + ' Hz'
+            : '\u25cf CLEAN CAPTURE: ' + samplesPerCycle.toFixed(1) + ' samples / cycle';
+          els.legendTrueTreble.textContent = 'True Acoustic Treble (' + p.trebleFreqHz.toLocaleString() + ' Hz)';
+          els.legendAdcRate.textContent =
+            'ADC Snapshots (' + (p.sampleRateHz / 1000).toFixed(p.sampleRateHz % 1000 === 0 ? 0 : 1) + ' kHz)';
+          els.legendAliasedWrap.classList.toggle('hidden', !aliasInfo.isAliased);
+          els.legendAliasedText.textContent =
+            'False Aliased Wave (' + Math.round(aliasInfo.apparentHz).toLocaleString() + ' Hz)';
+          els.rateListTrebleHz.textContent = p.trebleFreqHz.toLocaleString() + ' Hz';
+          els.nyquistFooterLimit.textContent = 'Nyquist Limit: ' + nyquist.toLocaleString() + ' Hz';
+          els.nyquistFooterDt.textContent = 'dt: ' + (1000 / p.sampleRateHz).toFixed(3) + ' ms';
+          renderSampleRateComparison();
+
+          // FFT section controls & labels
+          const sliceMs = (state.fftSize / p.sampleRateHz) * 1000;
+          const binCount = state.fftSize >> 1;
+          const binWidth = p.sampleRateHz / state.fftSize;
+          els.fftSliceSummary.textContent = 'Slice: ' + state.fftSize + ' samples (' + sliceMs.toFixed(1) + ' ms)';
+          els.fftBinsSummary.textContent = 'Output: ' + binCount + ' FFT bins (' + binWidth.toFixed(1) + ' Hz/bin)';
+
+          Array.from(els.fftSizeSelect.options).forEach((opt) => {
+            const sz = Number(opt.value);
+            opt.textContent = sz + ' samples (' + ((sz / p.sampleRateHz) * 1000).toFixed(1) + ' ms)';
+          });
+          els.fftSizeSelect.value = String(state.fftSize);
+
+          els.btnWinHann.classList.toggle('active', state.windowType === 'hann');
+          els.btnWinHann.setAttribute('aria-pressed', String(state.windowType === 'hann'));
+          els.btnWinRect.classList.toggle('active', state.windowType === 'rectangular');
+          els.btnWinRect.setAttribute('aria-pressed', String(state.windowType === 'rectangular'));
+          els.windowNote.textContent =
+            state.windowType === 'hann' ? 'Bell curve zeroes both ends' : '\u25b2 Hard edges leak false Hz';
+
+          els.btnScaleDb.classList.toggle('active', state.scaleMode === 'db');
+          els.btnScaleDb.setAttribute('aria-pressed', String(state.scaleMode === 'db'));
+          els.btnScaleLin.classList.toggle('active', state.scaleMode === 'linear');
+          els.btnScaleLin.setAttribute('aria-pressed', String(state.scaleMode === 'linear'));
+          els.statScaleNote.textContent =
+            state.scaleMode === 'db'
+              ? 'Treble boosted for human hearing'
+              : 'Bass crushes quiet treble near zero';
+        }
+
+        function renderFrame(pushSpectrogramSlice) {
+          els.timeReadout.textContent = 't = ' + (state.timeSec * 1000).toFixed(1) + ' ms';
+
+          const rawSlice = generateSampleStream(state.timeSec, state.fftSize, state.params, state.burstLevel);
+          const spectrum = computeSpectrum(rawSlice, state.params.sampleRateHz, state.windowType, -80);
+
+          drawSuperposition();
+          drawSamplingAliasing();
+          drawFftPipeline(rawSlice, spectrum);
+          drawEqAndSpectrogram(spectrum, pushSpectrogramSlice);
+
+          if (state.audioActive) {
+            audioEngine.sync(state.params, state.timeSec, state.burstLevel);
+          }
+        }
+
+        // Event bindings
+        els.btnAudioToggle.addEventListener('click', () => {
+          state.audioActive = !state.audioActive;
+          if (state.audioActive) {
+            audioEngine.start(state.params, state.timeSec, state.burstLevel);
+          } else {
+            audioEngine.stop();
+          }
+          syncControlsFromState();
+        });
+
+        function togglePlay() {
+          state.isPlaying = !state.isPlaying;
+          syncControlsFromState();
+          if (!state.isPlaying) renderFrame(false);
+        }
+
+        els.btnPlayToggle.addEventListener('click', togglePlay);
+        els.btnSpecPlay.addEventListener('click', togglePlay);
+
+        els.btnStep.addEventListener('click', () => {
+          state.isPlaying = false;
+          state.timeSec += 0.01;
+          syncControlsFromState();
+          renderFrame(true);
+        });
+
+        els.btnReset.addEventListener('click', () => {
+          state.timeSec = 0;
+          renderFrame(true);
+        });
+
+        els.chkPlucks.addEventListener('change', (e) => {
+          state.activePresetId = 'custom';
+          state.params.dynamicEnvelope = e.target.checked;
+          syncControlsFromState();
+          renderFrame(false);
+        });
+
+        function bindSlider(el, key) {
+          el.addEventListener('input', (e) => {
+            state.activePresetId = 'custom';
+            state.params[key] = Number(e.target.value);
+            syncControlsFromState();
+            renderFrame(false);
+          });
+        }
+
+        bindSlider(els.bassFreq, 'bassFreqHz');
+        bindSlider(els.bassAmp, 'bassAmp');
+        bindSlider(els.trebleFreq, 'trebleFreqHz');
+        bindSlider(els.trebleAmp, 'trebleAmp');
+
+        els.sampleRateSelect.addEventListener('change', (e) => {
+          state.activePresetId = 'custom';
+          state.params.sampleRateHz = Number(e.target.value);
+          syncControlsFromState();
+          renderFrame(true);
+        });
+
+        els.toggleBass.addEventListener('click', () => { state.showBass = !state.showBass; syncControlsFromState(); renderFrame(false); });
+        els.toggleTreble.addEventListener('click', () => { state.showTreble = !state.showTreble; syncControlsFromState(); renderFrame(false); });
+        els.toggleCombined.addEventListener('click', () => { state.showCombined = !state.showCombined; syncControlsFromState(); renderFrame(false); });
+        els.toggleDots.addEventListener('click', () => { state.showDots = !state.showDots; syncControlsFromState(); renderFrame(false); });
+        els.scopeZoom.addEventListener('change', (e) => { state.windowMs = Number(e.target.value); renderFrame(false); });
+        els.btnIsolate.addEventListener('click', () => { state.isolateSingleSample = !state.isolateSingleSample; syncControlsFromState(); renderFrame(false); });
+
+        function updateSuperpositionProbe(clientX) {
+          const rect = els.superpositionCanvas.getBoundingClientRect();
+          const padLeft = 56, padRight = 20;
+          const plotW = Math.max(10, rect.width - padLeft - padRight);
+          state.probeFraction = Math.max(0.02, Math.min(0.98, (clientX - rect.left - padLeft) / plotW));
+          renderFrame(false);
+        }
+
+        els.superpositionCanvas.addEventListener('click', (e) => updateSuperpositionProbe(e.clientX));
+        els.superpositionCanvas.addEventListener('mousemove', (e) => {
+          if (e.buttons === 1) updateSuperpositionProbe(e.clientX);
+        });
+
+        els.btnWinHann.addEventListener('click', () => { state.windowType = 'hann'; syncControlsFromState(); renderFrame(false); });
+        els.btnWinRect.addEventListener('click', () => { state.windowType = 'rectangular'; syncControlsFromState(); renderFrame(false); });
+        els.fftSizeSelect.addEventListener('change', (e) => { state.fftSize = Number(e.target.value); syncControlsFromState(); renderFrame(true); });
+
+        els.btnScaleDb.addEventListener('click', () => { state.scaleMode = 'db'; syncControlsFromState(); renderFrame(false); });
+        els.btnScaleLin.addEventListener('click', () => { state.scaleMode = 'linear'; syncControlsFromState(); renderFrame(false); });
+
+        els.spectrumCanvas.addEventListener('mousemove', (e) => {
+          const rect = els.spectrumCanvas.getBoundingClientRect();
+          const padLeft = 52, padRight = 20;
+          const plotW = Math.max(10, rect.width - padLeft - padRight);
+          const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - padLeft) / plotW));
+          state.hoverBin = Math.round(frac * ((state.fftSize >> 1) - 1));
+          renderFrame(false);
+        });
+        els.spectrumCanvas.addEventListener('mouseleave', () => {
+          state.hoverBin = null;
+          renderFrame(false);
+        });
+
+        els.btnBurst.addEventListener('click', () => {
+          state.burstStartedAt = performance.now();
+          state.burstLevel = 1;
+          renderFrame(true);
+        });
+
+        window.addEventListener('resize', () => renderFrame(false));
+        window.addEventListener('beforeunload', () => audioEngine.stop());
+
+        /* =====================================================================
+           6. REAL-TIME ANIMATION LOOP (1.0x CLOCK, ~30FPS VISUAL RENDER PACING)
+           ===================================================================== */
+
+        [
+          els.superpositionCanvas,
+          els.aliasingCanvas,
+          els.windowCanvas,
+          els.spectrumCanvas,
+          els.eqCanvas,
+          els.spectrogramCanvas,
+        ].forEach((c) => resizeObserver.observe(c.parentElement));
+
+        let lastTick = null;
+        let lastRenderAt = 0;
+        function loop(now) {
+          let needsRender = false;
+          let pushSlice = false;
+
+          if (state.isPlaying) {
+            if (lastTick !== null) {
+              const dt = Math.min(0.05, (now - lastTick) / 1000);
+              state.timeSec += dt;
+              needsRender = true;
+              pushSlice = true;
+            }
+            lastTick = now;
+          } else {
+            lastTick = null;
+          }
+
+          if (state.burstStartedAt !== null) {
+            const elapsed = Math.max(0, (now - state.burstStartedAt) / 1000);
+            const lvl = Math.exp(-elapsed * 5.5);
+            if (lvl < 0.01) {
+              state.burstStartedAt = null;
+              state.burstLevel = 0;
+            } else {
+              state.burstLevel = lvl;
+            }
+            needsRender = true;
+            pushSlice = true;
+          }
+
+          if (needsRender && now - lastRenderAt >= 30) {
+            lastRenderAt = now;
+            renderFrame(pushSlice);
+          }
+
+          requestAnimationFrame(loop);
+        }
+
+        // Initial render
+        seedSpectrogram();
+        syncControlsFromState();
+        renderFrame(false);
+        requestAnimationFrame(loop);
+      })();
+    </script>
   </body>
 </html>
