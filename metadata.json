@@ -1,0 +1,6 @@
+{
+  "name": "Acoustic Signal Lab",
+  "description": "Interactive visualization of wave superposition, PCM sampling, Nyquist aliasing, windowing, FFT spectrum analysis, decibel scaling, and spectrograms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
